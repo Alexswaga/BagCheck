@@ -500,6 +500,82 @@
         font-size: 12px;
       }
     }
+
+    #own {
+      font-size: 16px;
+      padding: 16px 23px;
+      box-shadow: 0 4px 14px #00685426;
+    }
+    #back {
+      color: var(--accent);
+      padding: 10px 0;
+    }
+    .well {
+      position: relative;
+    }
+    .hintpic {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      opacity: 0.73;
+    }
+    .well .empty {
+      position: absolute;
+      bottom: 15px;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      padding: 12px 16px;
+      background: var(--accent);
+      color: white;
+      border-radius: 10px;
+      box-shadow: 0 3px 14px #1233;
+    }
+    .empty:disabled {
+      background: white;
+      color: #435751;
+      opacity: 0.94;
+    }
+    .filename {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 1;
+      font-size: 12px;
+      text-align: center;
+    }
+    .caption {
+      flex-wrap: nowrap;
+      gap: 6px;
+    }
+    @media (max-width: 660px) {
+      #own {
+        width: 100%;
+      }
+      .personal #photos {
+        grid-template-columns: 1fr;
+      }
+      .personal .well {
+        height: 63vw;
+      }
+      .caption {
+        flex-wrap: wrap;
+      }
+      .filename {
+        order: 3;
+        flex: 0 0 100%;
+        text-align: left;
+      }
+      .personal .filename {
+        order: 0;
+        flex: 1;
+        text-align: center;
+      }
+      .hero p {
+        font-size: 13px;
+      }
+    }
   </style>
   <main>
     <header>
@@ -520,9 +596,13 @@
     <div class="hero row">
       <div>
         <h1>Проверка ручной клади</h1>
-        <p>Оцени размеры по двум фото и сравни их с нормами авиакомпаний.</p>
+        <p>
+          Сначала сними багаж спереди, затем сбоку. В каждом кадре нужен
+          закрытый загранпаспорт.
+        </p>
       </div>
-      <button class="primary" id="own">
+      <button id="back" hidden>← К примерам</button
+      ><button class="primary" id="own">
         <svg viewBox="0 0 24 24">
           <path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" /></svg
         >Загрузить свои фото
@@ -552,8 +632,7 @@
         </p>
         <div id="photos"></div>
         <div class="row legend">
-          <small id="status"></small
-          ><button onclick="$('guide').showModal()">Настроить масштаб ↗</button>
+          <small id="status" aria-live="polite"></small>
         </div>
       </article>
       <aside>
@@ -609,32 +688,13 @@
         повтори.
       </p>
       <p>
-        3. Загрузи оба фото. В разделе «Разметка» проверь границы багажа и
-        паспорта. Не загружай открытые документы.
+        3. Нажми «Загрузить свои фото». Сначала выбери вид спереди, затем сбоку.
+        В разделе «Разметка» проверь границы багажа и паспорта. Не загружай
+        открытые документы.
       </p>
-      <label>Размер обложки по линейке, см</label>
-      <div>
-        <input
-          id="w"
-          aria-label="Ширина паспорта"
-          type="number"
-          min="1"
-          step=".1"
-          value="8.8"
-        />
-        ×
-        <input
-          id="h"
-          aria-label="Высота паспорта"
-          type="number"
-          min="1"
-          step=".1"
-          value="12.5"
-        />
-      </div>
       <small
-        >По умолчанию 8,8 × 12,5 см. Перспектива и мягкие стенки могут исказить
-        результат.</small
+        >Размер закрытого загранпаспорта для расчёта — 8,8 × 12,5 см. Сними
+        чехол перед съёмкой.</small
       >
       <p>
         <button class="primary" onclick="$('guide').close()">Готово</button>
@@ -702,6 +762,9 @@
     let mode = 0,
       editing = false;
     const fmt = (x) => x.toFixed(1).replace(".", ",");
+    const passportWidth = 8.8,
+      passportHeight = 12.5;
+    let lastExample = 0;
     function result() {
       let size,
         warning = "",
@@ -715,18 +778,16 @@
           Math.abs(
             ((u - l) * s.im.width) /
               ((v - t) * s.im.height) /
-              ($("w").value / $("h").value) -
+              (passportWidth / passportHeight) -
               1,
           ) > 0.15
         )
           warning = "Проверь пропорции рамки паспорта";
         return [
-          ((r - x) / (u - l)) * $("w").value,
-          ((b - y) / (v - t)) * $("h").value,
+          ((r - x) / (u - l)) * passportWidth,
+          ((b - y) / (v - t)) * passportHeight,
         ];
       });
-      if (!($("w").value >= 1 && $("h").value >= 1))
-        warning = "Проверь размеры обложки";
       if (dims.every(Boolean) && !warning) {
         let [[x, y], [z, k]] = dims;
         if (Math.abs(y - k) / Math.max(y, k) > 0.1)
@@ -765,7 +826,9 @@
       $("result").textContent =
         warning ||
         (!size
-          ? "Нужны два ракурса"
+          ? states.every((item) => item.im)
+            ? "Подтверди рамки"
+            : "Нужны два ракурса"
           : issues.length
             ? "Возможно превышение"
             : weight
@@ -774,7 +837,9 @@
       $("reason").textContent = warning
         ? "Проверь исходные данные."
         : !size
-          ? "Загрузи оба фото и подтверди разметку."
+          ? states.every((item) => item.im)
+            ? "Открой разметку и проверь оба снимка."
+            : "Сначала фото спереди, затем сбоку."
           : [
               ...issues,
               weight
@@ -819,18 +884,44 @@
         : states.some((s) => s.failed)
           ? "Не удалось открыть фото. Выбери JPG или PNG до 30 Мп."
           : mode < 0
-            ? "Свои фото · JPG или PNG"
+            ? !states[0].im
+              ? "Шаг 1 из 2 · Выбери фото спереди. JPG или PNG до 30 Мп."
+              : !states[1].im
+                ? "Шаг 2 из 2 · Поверни багаж на 90° и перенеси паспорт на боковую сторону."
+                : states.every((item) => item.ok)
+                  ? "Оба ракурса подтверждены"
+                  : "Проверь и подтверди рамки на обоих фото."
             : editing
               ? states.map((s) => s.method || "Вручную").join(" / ")
               : "Сгенерированные фото · 2 ракурса";
     }
-    for (let id of ["weight", "w", "h", "limits"]) $(id).oninput = result;
+    for (let id of ["weight", "limits"]) $(id).oninput = result;
     function render(j) {
       let s = states[j],
         cv = $("cv" + j),
         ctx = cv.getContext("2d");
       cv.hidden = !s.im;
-      $("add" + j).hidden = !!s.im;
+      const add = $("add" + j),
+        side = j ? "сбоку" : "спереди";
+      add.hidden = !!s.im;
+      add.disabled = s.loading || mode >= 0 || (j === 1 && !states[0].im);
+      add.textContent = s.loading
+        ? "Обработка…"
+        : s.failed
+          ? "Повторить загрузку"
+          : j + 1 + ". Загрузить " + side;
+      const hint = $("hint" + j);
+      hint.hidden = !!s.im || mode >= 0;
+      if (!hint.hidden)
+        hint.src = "examples/" + examples[lastExample][j] + ".png";
+      $("filename" + j).textContent = s.im
+        ? s.filename
+        : mode < 0
+          ? "Образец"
+          : "";
+      $("filename" + j).title = s.filename || "";
+      $("edit").hidden = !states.some((item) => item.im);
+      if (!j && mode < 0) $("add1").disabled = !s.im || states[1].loading;
       $("tools" + j).hidden = !editing || !s.im;
       $("change" + j).hidden = mode >= 0 || !s.im;
       $("download" + j).hidden = mode < 0 || !s.im;
@@ -867,7 +958,12 @@
     }
     $("edit").onclick = () => edit(!editing);
     async function load(j, file, sample = false) {
-      let s = (states[j] = { loading: true, key: "ref" });
+      states[j].im?.close();
+      let s = (states[j] = {
+        loading: true,
+        key: "ref",
+        filename: sample ? file + ".png" : file.name,
+      });
       render(j);
       result();
       try {
@@ -911,20 +1007,21 @@
         b.setAttribute("aria-pressed", i === n);
       });
       $("title").textContent =
-        n < 0 ? "Свои фотографии" : buttons[n].textContent;
+        n < 0 ? "Свои фотографии" : "Пример · " + buttons[n].textContent;
       $("kind").textContent =
-        n < 0 ? "Закрытый паспорт в каждом кадре" : "Примеры с паспортом";
+        n < 0 ? "Закрытый паспорт в каждом кадре" : "Демонстрационные снимки";
       $("weight").value = "";
-      if (n >= 0) {
-        $("w").value = 8.8;
-        $("h").value = 12.5;
-      }
+      if (n >= 0) lastExample = n;
+      $("own").hidden = n < 0;
+      $("tabs").parentElement.hidden = n < 0;
+      $("back").hidden = n >= 0;
+      $("gallery").classList.toggle("personal", n < 0);
       for (let j of [0, 1]) {
         states[j].im?.close();
         states[j] = {};
         $("cv" + j).width = 1;
       }
-      edit(n < 0);
+      edit(false);
       if (n >= 0) examples[n].forEach((file, j) => load(j, file, true));
     }
     buttons.forEach((b, i) => (b.onclick = () => choose(i)));
@@ -932,12 +1029,17 @@
       let el = document.createElement("div");
       el.className = "panel";
       el.innerHTML =
-        '<div class="well"><canvas id="cv' +
+        '<div class="well"><img hidden class="hintpic" alt="Пример ракурса" id="hint' +
+        j +
+        '"><canvas id="cv' +
         j +
         '" hidden></canvas><button class="empty" id="add' +
         j +
         '">+ Выбрать фото</button></div><div class="row caption">' +
         (j ? "Сбоку" : "Спереди") +
+        '<small class="filename" id="filename' +
+        j +
+        '"></small>' +
         '<input type="file" id="f' +
         j +
         '" accept="image/jpeg,image/png" hidden><button id="change' +
@@ -1008,10 +1110,8 @@
       };
       cv.onpointercancel = cv.onpointerup = () => (start = null);
     }
-    $("own").onclick = () => {
-      choose(-1);
-      $("f0").click();
-    };
+    $("own").onclick = () => choose(-1);
+    $("back").onclick = () => choose(lastExample);
     if (browserMode) {
       const link = document.querySelector("footer a");
       link.href = "https://github.com/Alexswaga/BagCheck";
