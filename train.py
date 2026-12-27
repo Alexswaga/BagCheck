@@ -36,4 +36,5 @@ if __name__ == "__main__":
     best = YOLO(model.trainer.best)
     result = best.val(**settings, split="test", name="evaluation")
     print(f"mAP50 = {result.box.map50:.4f}")
-    shutil.copy(model.trainer.best, models / "bag.pt")
+    exported = best.export(format="onnx", imgsz=320, simplify=False, opset=17)
+    shutil.copy(exported, models / "bag.onnx")

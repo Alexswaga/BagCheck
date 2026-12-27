@@ -11,12 +11,14 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps
 
 os.chdir(Path(__file__).resolve().parent)
-os.environ["YOLO_OFFLINE"] = "true"
-from ultralytics import YOLO
+import onnxruntime as ort
+cv2.setNumThreads(1)
 
 app = FastAPI(title="BagCheck")
 app.mount("/examples", StaticFiles(directory="examples"))
-model = YOLO("models/bag.pt")
+options = ort.SessionOptions()
+options.intra_op_num_threads = 1
+model = ort.InferenceSession("models/bag.onnx", options, providers=["CPUExecutionProvider"])
 
 airlines = [
     ['S7 Airlines', 'Эконом', [55, 40, 23], 10, 'https://www.s7.ru/ru/pages/bagazh/norma-provoza-bagazha/'],
@@ -71,21 +73,35 @@ def outline(image, ref):
         if left < ref[0] < ref[2] < right and top < ref[1] < ref[3] < bottom:
             return [left, top, right, bottom]
 
+def find_bag(image, ref):
+    height, width = image.shape[:2]
+    scale = 320 / max(width, height)
+    w, h = round(width * scale), round(height * scale)
+    x, y = (320 - w) // 2, (320 - h) // 2
+    frame = np.full((320, 320, 3), 114, dtype=np.uint8)
+    frame[y:y+h, x:x+w] = cv2.resize(image, (w, h))
+    tensor = frame.transpose(2, 0, 1)[None].astype(np.float32) / 255
+    left, top, right, bottom, score, _ = model.run(None, {"images": tensor})[0][0, 0]
+    if score < 0.2:
+        return outline(image, ref)
+    box = [(left-x)/w, (top-y)/h, (right-x)/w, (bottom-y)/h]
+    return np.clip(box, 0, 1).tolist()
+
+
 @app.post("/detect")
 async def detect(request: Request):
     try:
         photo = Image.open(BytesIO(await request.body()), formats=["JPEG", "PNG"])
         if photo.width * photo.height > 30_000_000:
             raise ValueError()
-        photo = ImageOps.exif_transpose(photo).convert("RGB")
         photo.thumbnail((1500, 1500))
+        photo = ImageOps.exif_transpose(photo).convert("RGB")
     except Exception:
         raise HTTPException(400, "Выберите JPG или PNG до 30 Мп")
 
-    boxes = model.predict(photo, conf=0.2, imgsz=320, device="cpu", verbose=False)[0].boxes
     image = np.array(photo)
     ref = cover(image)
-    bag = boxes.xyxyn[0].tolist() if len(boxes) else outline(image, ref)
+    bag = find_bag(image, ref)
     if not ref or not bag:
         return {"error": "багаж" if ref else "паспорт"}
     x, y, right, bottom = bag
