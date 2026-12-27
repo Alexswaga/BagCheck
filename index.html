@@ -633,7 +633,7 @@
       <div id="list"></div>
     </section>
     <footer>
-      Фото обрабатываются локально без сохранения<a href="/docs">API ↗</a>
+      Фото обрабатываются локально без сохранения<a href="https://github.com/Alexswaga/BagCheck">GitHub ↗</a>
     </footer>
     <dialog id="guide">
       <div class="row">
@@ -664,7 +664,7 @@
     </dialog>
   </main>
   <script src="web/ort.wasm.min.js"></script>
-  <script src="web/detect.js"></script>
+  <script src="web/detect.js?v=1"></script>
   <script>
     const $ = (id) => document.getElementById(id),
       states = [{}, {}];
@@ -922,13 +922,7 @@
           file = await (await fetch("examples/" + file + ".png")).blob();
         const im = await createImageBitmap(file);
         if (im.width * im.height > 30000000) throw Error();
-        let data;
-        if (browserMode) data = await browserDetect(im);
-        else {
-          let res = await fetch("/detect", { method: "POST", body: file });
-          if (!res.ok) throw Error();
-          data = await res.json();
-        }
+        const data = await browserDetect(im);
         if (states[j] !== s) {
           im.close();
           return;
@@ -1011,11 +1005,6 @@
     }
     $("own").onclick = () => choose(-1);
     $("back").onclick = () => choose(lastExample);
-    if (browserMode) {
-      const link = document.querySelector("footer a");
-      link.href = "https://github.com/Alexswaga/BagCheck";
-      link.textContent = "GitHub ↗";
-    }
     choose(0);
   </script>
 </html>

@@ -5,3 +5,4 @@ __pycache__/
 runs/
 dataset/images/
 .env*
+/yolo26n.pt

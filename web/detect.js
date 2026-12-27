@@ -1,20 +1,6 @@
-// На GitHub Pages модель исполняется на устройстве пользователя.
-const browserMode =
-  location.hostname.endsWith(".github.io") || location.search === "?static";
-const sessions = {};
-function session(name) {
-  if (!sessions[name]) {
-    ort.env.wasm.numThreads = 1;
-    ort.env.wasm.wasmPaths = new URL("web/", document.baseURI).href;
-    sessions[name] = ort.InferenceSession.create("models/" + name + ".onnx", {
-      executionProviders: ["wasm"],
-    }).catch((e) => {
-      delete sessions[name];
-      throw e;
-    });
-  }
-  return sessions[name];
-}
+ort.env.wasm.numThreads = 1;
+ort.env.wasm.wasmPaths = new URL("web/", document.baseURI).href;
+let model;
 // Крупнейшая связная область, подходящая по форме.
 function region(mask, w, h, accept) {
   const queue = new Int32Array(mask.length);
@@ -116,30 +102,19 @@ async function browserDetect(im) {
     input = new Float32Array(3 * N);
   for (let k = 0; k < 3; k++)
     for (let i = 0; i < N; i++) input[k * N + i] = pixels[i * 4 + k] / 255;
-  try {
-    const tensor = new ort.Tensor("float32", input, [1, 3, 320, 320]);
-    for (const name of ["bag", "yolo26n"]) {
-      const net = await session(name);
-      const output = await net.run({ images: tensor });
-      const data = output.output0.data;
-      for (let i = 0; i < data.length; i += 6) {
-        if (
-          name === "bag"
-            ? data[i + 4] < 0.2
-            : data[i + 4] < 0.25 || ![24, 26, 28].includes(data[i + 5])
-        )
-          continue;
-        const bag = [
-          (data[i] - x) / w,
-          (data[i + 1] - y) / h,
-          (data[i + 2] - x) / w,
-          (data[i + 3] - y) / h,
-        ].map((v) => Math.max(0, Math.min(1, v)));
-        return { bag, ref: fallback.ref, method: "YOLO" };
-      }
-    }
-  } catch (e) {
-    console.error(e);
-  }
-  return { ...fallback, method: fallback.bag ? "Контур" : "Вручную" };
+  model ??= ort.InferenceSession.create("models/bag.onnx", {
+    executionProviders: ["wasm"],
+  });
+  const net = await model;
+  const tensor = new ort.Tensor("float32", input, [1, 3, 320, 320]);
+  const output = await net.run({ images: tensor });
+  const [left, top, right, bottom, score] = output.output0.data;
+  if (score < 0.2) return { ...fallback, method: "Контур", score };
+  const bag = [
+    (left - x) / w,
+    (top - y) / h,
+    (right - x) / w,
+    (bottom - y) / h,
+  ].map((v) => Math.max(0, Math.min(1, v)));
+  return { bag, ref: fallback.ref, method: "YOLO", score };
 }

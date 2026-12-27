@@ -29,12 +29,12 @@ if __name__ == "__main__":
     settings = dict(data=str(dataset / "data.yaml"), imgsz=320, batch=8,
                     workers=0, device="cpu", plots=False, project=str(root / "runs"))
 
-    model = YOLO(models / "yolo26n.pt")
+    model = YOLO("yolo26n.pt")
     model.train(**settings, name="bag", epochs=15, freeze=10, seed=42,
                 mosaic=0.15, scale=0.2, close_mosaic=4)
 
-    shutil.copy(model.trainer.best, models / "bag.pt")
-    best = YOLO(models / "bag.pt")
+    best = YOLO(model.trainer.best)
     result = best.val(**settings, split="test", name="evaluation")
     print(f"mAP50 = {result.box.map50:.4f}")
-    best.export(format="onnx", imgsz=320, simplify=False, opset=17)
+    exported = best.export(format="onnx", imgsz=320, simplify=False, opset=17)
+    shutil.copy(exported, models / "bag.onnx")
