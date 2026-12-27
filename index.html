@@ -31,7 +31,6 @@
     nav,
     footer,
     .tabs,
-    .tools,
     .links {
       display: flex;
       align-items: center;
@@ -209,10 +208,7 @@
       width: auto;
       height: auto;
     }
-    .editing canvas {
-      touch-action: none;
-      cursor: crosshair;
-    }
+
     .caption {
       padding: 13px 2px;
       font-weight: 550;
@@ -228,25 +224,7 @@
     .viewhead button {
       font-size: 13px;
     }
-    .tools {
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-    .tools button {
-      background: #f0f3f2;
-      padding: 8px;
-      border-radius: 8px;
-      font-size: 12px;
-    }
-    .tools .active {
-      background: #d6eee7;
-      color: var(--accent);
-    }
-    .tools button:last-child {
-      background: var(--accent);
-      color: white;
-      margin-left: auto;
-    }
+
     .empty {
       padding: 15px;
       color: var(--accent);
@@ -387,9 +365,7 @@
     .help {
       font-size: 14px;
     }
-    .editnote {
-      margin-bottom: 12px;
-    }
+
     .download {
       font-size: 12px;
     }
@@ -477,12 +453,7 @@
       .air span:nth-child(even) {
         text-align: right;
       }
-      .editing #photos {
-        grid-template-columns: 1fr;
-      }
-      .editing .well {
-        height: 74vw;
-      }
+
       .legend {
         gap: 8px;
       }
@@ -619,17 +590,8 @@
       <article id="gallery">
         <div class="row viewhead">
           <h2 id="title">Чемодан</h2>
-          <button id="edit">
-            <svg viewBox="0 0 24 24">
-              <path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5" />
-              <rect x="7" y="7" width="10" height="10" rx="1" /></svg
-            ><span>Разметка</span>
-          </button>
         </div>
-        <p class="editnote" hidden>
-          Выбери багаж или паспорт и проведи по фото от угла до угла. Зелёная
-          рамка выделяет багаж, оранжевая — паспорт.
-        </p>
+
         <div id="photos"></div>
         <div class="row legend">
           <small id="status" aria-live="polite"></small>
@@ -689,8 +651,8 @@
       </p>
       <p>
         3. Нажми «Загрузить свои фото». Сначала выбери вид спереди, затем сбоку.
-        В разделе «Разметка» проверь границы багажа и паспорта. Не загружай
-        открытые документы.
+        После загрузки двух снимков размеры рассчитываются автоматически. Не
+        загружай открытые документы.
       </p>
       <small
         >Размер закрытого загранпаспорта для расчёта — 8,8 × 12,5 см. Сними
@@ -759,8 +721,8 @@
         ["duffel", "duffel_side"],
       ],
       buttons = [...$("tabs").children];
-    let mode = 0,
-      editing = false;
+    let mode = 0;
+
     const fmt = (x) => x.toFixed(1).replace(".", ",");
     const passportWidth = 8.8,
       passportHeight = 12.5;
@@ -770,8 +732,16 @@
         warning = "",
         weight = +$("weight").value;
       const a = airlines[+$("limits").value];
-      const dims = states.map((s) => {
-        if (!s.bag || !s.ref || !s.ok) return;
+      const dims = states.map((s, j) => {
+        if (!s.im) return;
+        if (!s.bag || !s.ref) {
+          warning ||=
+            "Не удалось распознать " +
+            (!s.ref ? "паспорт" : "багаж") +
+            ". Замени фото " +
+            (j ? "сбоку." : "спереди.");
+          return;
+        }
         let [x, y, r, b] = s.bag,
           [l, t, u, v] = s.ref;
         if (
@@ -782,7 +752,9 @@
               1,
           ) > 0.15
         )
-          warning = "Проверь пропорции рамки паспорта";
+          warning =
+            "Сними паспорт прямо, без наклона. Замени фото " +
+            (j ? "сбоку." : "спереди.");
         return [
           ((r - x) / (u - l)) * passportWidth,
           ((b - y) / (v - t)) * passportHeight,
@@ -826,8 +798,8 @@
       $("result").textContent =
         warning ||
         (!size
-          ? states.every((item) => item.im)
-            ? "Подтверди рамки"
+          ? states.some((s) => s.loading)
+            ? "Обработка…"
             : "Нужны два ракурса"
           : issues.length
             ? "Возможно превышение"
@@ -837,9 +809,7 @@
       $("reason").textContent = warning
         ? "Проверь исходные данные."
         : !size
-          ? states.every((item) => item.im)
-            ? "Открой разметку и проверь оба снимка."
-            : "Сначала фото спереди, затем сбоку."
+          ? "Сначала фото спереди, затем сбоку."
           : [
               ...issues,
               weight
@@ -888,12 +858,10 @@
               ? "Шаг 1 из 2 · Выбери фото спереди. JPG или PNG до 30 Мп."
               : !states[1].im
                 ? "Шаг 2 из 2 · Поверни багаж на 90° и перенеси паспорт на боковую сторону."
-                : states.every((item) => item.ok)
-                  ? "Оба ракурса подтверждены"
-                  : "Проверь и подтверди рамки на обоих фото."
-            : editing
-              ? states.map((s) => s.method || "Вручную").join(" / ")
-              : "Сгенерированные фото · 2 ракурса";
+                : size
+                  ? "Оба снимка обработаны"
+                  : "Проверь качество снимков"
+            : "Сгенерированные фото · 2 ракурса";
     }
     for (let id of ["weight", "limits"]) $(id).oninput = result;
     function render(j) {
@@ -920,9 +888,9 @@
           ? "Образец"
           : "";
       $("filename" + j).title = s.filename || "";
-      $("edit").hidden = !states.some((item) => item.im);
+
       if (!j && mode < 0) $("add1").disabled = !s.im || states[1].loading;
-      $("tools" + j).hidden = !editing || !s.im;
+
       $("change" + j).hidden = mode >= 0 || !s.im;
       $("download" + j).hidden = mode < 0 || !s.im;
       if (mode >= 0) {
@@ -933,35 +901,18 @@
       let W = cv.width,
         H = cv.height;
       ctx.drawImage(s.im, 0, 0, W, H);
-      if (!editing) return;
-      for (let k of ["bag", "ref"]) {
-        $(k + j).classList.toggle("active", s.key === k);
-        if (!s[k]) continue;
-        let [x, y, r, b] = s[k];
-        ctx.strokeStyle = k === "bag" ? "#00946e" : "#f29122";
-        ctx.lineWidth = Math.max(W, H) / 190;
-        ctx.strokeRect(x * W, y * H, (r - x) * W, (b - y) * H);
-      }
-      $("ok" + j).disabled = !(s.bag && s.ref);
-      $("ok" + j).textContent = s.ok ? "Готово ✓" : "Подтвердить";
     }
-    function edit(on) {
-      editing = on;
-      $("gallery").classList.toggle("editing", on);
-      document.querySelector(".editnote").hidden = !on;
-      $("edit").querySelector("span").textContent = on
-        ? "Скрыть рамки"
-        : "Разметка";
+    function refresh() {
       render(0);
       render(1);
       result();
     }
-    $("edit").onclick = () => edit(!editing);
+
     async function load(j, file, sample = false) {
       states[j].im?.close();
       let s = (states[j] = {
         loading: true,
-        key: "ref",
+
         filename: sample ? file + ".png" : file.name,
       });
       render(j);
@@ -985,13 +936,10 @@
         Object.assign(s, data, {
           im,
           loading: false,
-          ok: !!(sample && data.bag && data.ref),
-          key: data.bag ? "ref" : "bag",
         });
         let cv = $("cv" + j);
         cv.width = im.width;
         cv.height = im.height;
-        if (!s.ok) edit(true);
       } catch {
         if (states[j] !== s) return;
         s.failed = true;
@@ -1021,7 +969,7 @@
         states[j] = {};
         $("cv" + j).width = 1;
       }
-      edit(false);
+      refresh();
       if (n >= 0) examples[n].forEach((file, j) => load(j, file, true));
     }
     buttons.forEach((b, i) => (b.onclick = () => choose(i)));
@@ -1048,15 +996,8 @@
         j +
         '" download="' +
         (j ? "side" : "front") +
-        '.png">Скачать ↓</a></div><div class="tools" id="tools' +
-        j +
-        '"><button id="bag' +
-        j +
-        '">Багаж</button><button id="ref' +
-        j +
-        '">Паспорт</button><button id="ok' +
-        j +
-        '">Подтвердить</button></div>';
+        '.png">Скачать ↓</a></div>';
+
       $("photos").append(el);
       $("add" + j).onclick = $("change" + j).onclick = () => $("f" + j).click();
       $("f" + j).onchange = (e) => {
@@ -1067,48 +1008,6 @@
         }
         e.target.value = "";
       };
-      for (let key of ["bag", "ref"])
-        $(key + j).onclick = () => {
-          states[j].key = key;
-          render(j);
-        };
-      $("ok" + j).onclick = () => {
-        states[j].ok = true;
-        render(j);
-        result();
-      };
-      let cv = $("cv" + j),
-        start;
-      const point = (e) => {
-        let r = cv.getBoundingClientRect();
-        return [
-          (e.clientX - r.left) / r.width,
-          (e.clientY - r.top) / r.height,
-        ].map((v) => Math.max(0, Math.min(v, 1)));
-      };
-      cv.onpointerdown = (e) => {
-        if (editing) {
-          start = point(e);
-          cv.setPointerCapture(e.pointerId);
-        }
-      };
-      cv.onpointermove = (e) => {
-        if (!start || !editing) return;
-        let [x, y] = start,
-          [r, b] = point(e),
-          s = states[j];
-        if (Math.abs(x - r) < 0.01 || Math.abs(y - b) < 0.01) return;
-        s[s.key] = [
-          Math.min(x, r),
-          Math.min(y, b),
-          Math.max(x, r),
-          Math.max(y, b),
-        ];
-        s.ok = false;
-        render(j);
-        result();
-      };
-      cv.onpointercancel = cv.onpointerup = () => (start = null);
     }
     $("own").onclick = () => choose(-1);
     $("back").onclick = () => choose(lastExample);
