@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="ru">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>BagCheck — Ручная кладь</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f8f9f8;
+      color: #182625;
+      font:
+        15px -apple-system,
+        BlinkMacSystemFont,
+        Arial,
+        sans-serif;
+      --line: #dfe4e2;
+      --muted: #60706e;
+      --accent: #006854;
+    }
+    main {
+      max-width: 1250px;
+      margin: auto;
+      padding: 0 4% 32px;
+    }
+    .row,
+    header,
+    nav,
+    footer,
+    .tabs,
+    .tools,
+    .links {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .row,
+    header,
+    footer {
+      justify-content: space-between;
+    }
+    header {
+      height: 74px;
+      border-bottom: 1px solid var(--line);
+    }
+    b {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 23px;
+      letter-spacing: -1px;
+    }
+    svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    b svg {
+      width: 33px;
+      height: 33px;
+      color: var(--accent);
+    }
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    nav {
+      gap: 26px;
+      font-size: 14px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+    }
+    button {
+      border: none;
+      background: none;
+      cursor: pointer;
+      padding: 0;
+      font-size: 14px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    button:hover,
+    a:hover {
+      color: var(--accent);
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(31px, 3.2vw, 44px);
+      line-height: 1.14;
+      letter-spacing: -1.7px;
+      font-weight: 620;
+    }
+    h2 {
+      font-size: 19px;
+      letter-spacing: -0.55px;
+      font-weight: 600;
+    }
+    small,
+    p,
+    footer,
+    .note {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .hero {
+      margin: 35px 0 25px;
+    }
+    .hero p {
+      font-size: 15px;
+      margin-top: 8px;
+    }
+    .primary {
+      background: var(--accent);
+      color: white;
+      padding: 13px 18px;
+      border-radius: 11px;
+    }
+    .primary:hover {
+      color: white;
+      background: #074e42;
+    }
+    .tabs {
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      background: #e9edeb;
+    }
+    .tabs button {
+      padding: 9px 16px;
+      border-radius: 9px;
+      color: #516460;
+    }
+    .tabs .active {
+      background: white;
+      box-shadow: 0 1px 4px #192a2520;
+      color: #142724;
+    }
+    .strip {
+      margin-bottom: 16px;
+    }
+    .layout,
+    #photos {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 18px;
+      min-width: 0;
+    }
+    #photos {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    article,
+    aside,
+    section,
+    dialog {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px;
+      min-width: 0;
+    }
+    article {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .panel {
+      min-width: 0;
+    }
+    .well {
+      background: #edf0f3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: clamp(250px, 23vw, 324px);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .well canvas {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+    }
+    .editing canvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .caption {
+      padding: 13px 2px;
+      font-weight: 550;
+      font-size: 14px;
+    }
+    .caption button {
+      color: var(--accent);
+      font-size: 13px;
+    }
+    .viewhead {
+      margin-bottom: 17px;
+    }
+    .viewhead button {
+      font-size: 13px;
+    }
+    .tools {
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .tools button {
+      background: #f0f3f2;
+      padding: 8px;
+      border-radius: 8px;
+      font-size: 12px;
+    }
+    .tools .active {
+      background: #d6eee7;
+      color: var(--accent);
+    }
+    .tools button:last-child {
+      background: var(--accent);
+      color: white;
+      margin-left: auto;
+    }
+    .empty {
+      padding: 15px;
+      color: var(--accent);
+    }
+    .legend {
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+    .legend button {
+      font-size: 13px;
+    }
+    .tag {
+      font-size: 12px;
+      background: #eff3f2;
+      padding: 5px 9px;
+      border-radius: 6px;
+      color: #526762;
+    }
+    aside {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    select,
+    input {
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      padding: 11px;
+      background: white;
+      font-size: 14px;
+      min-width: 0;
+    }
+    select {
+      width: 100%;
+      margin-bottom: 5px;
+    }
+    input {
+      width: 85px;
+    }
+    #numbers {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      margin: 7px 0 3px;
+    }
+    #numbers div + div {
+      padding-left: 12px;
+      border-left: 1px solid var(--line);
+    }
+    strong {
+      display: block;
+      font-size: clamp(21px, 2vw, 30px);
+      font-weight: 550;
+      letter-spacing: -0.8px;
+      font-variant-numeric: tabular-nums;
+      margin-top: 4px;
+    }
+    .verdict {
+      padding: 15px;
+      border-radius: 12px;
+      background: #f1f3f3;
+      margin-top: auto;
+    }
+    .verdict.good {
+      background: #e2f5ee;
+      color: #00624b;
+    }
+    .verdict.bad {
+      background: #fff0df;
+      color: #974309;
+    }
+    .verdict p {
+      color: inherit;
+      font-size: 13px;
+      margin-top: 5px;
+    }
+    #result {
+      font-weight: 600;
+      font-size: 16px;
+    }
+    aside a,
+    .air a:hover,
+    .links {
+      color: var(--accent);
+    }
+    .weight {
+      font-size: 14px;
+    }
+    .links {
+      font-size: 13px;
+    }
+    section {
+      margin-top: 20px;
+    }
+    .air {
+      display: grid;
+      grid-template-columns: 1.4fr 1.15fr 1fr 0.65fr 1fr;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      padding: 15px 0;
+      border-bottom: 1px solid #ecf0ee;
+    }
+    .air:last-child {
+      border: none;
+    }
+    .air.head {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .air span:last-child {
+      text-align: right;
+    }
+    .good {
+      color: var(--accent);
+    }
+    .bad {
+      color: #a44905;
+    }
+    footer {
+      margin-top: 18px;
+    }
+    dialog {
+      color: inherit;
+      max-width: min(500px, 92vw);
+      padding: 26px;
+    }
+    dialog::backdrop {
+      background: #10282465;
+    }
+    dialog p {
+      margin: 16px 0;
+      font-size: 15px;
+    }
+    dialog input {
+      margin: 10px 0;
+    }
+    .help {
+      font-size: 14px;
+    }
+    .editnote {
+      margin-bottom: 12px;
+    }
+    .download {
+      font-size: 12px;
+    }
+    .hidden,
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 980px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .well {
+        height: 32vw;
+      }
+      strong {
+        font-size: 26px;
+      }
+    }
+    @media (max-width: 660px) {
+      main {
+        padding: 0 14px 28px;
+      }
+      nav a,
+      .strip .note {
+        display: none;
+      }
+      header {
+        height: 62px;
+      }
+      nav {
+        gap: 8px;
+      }
+      .hero {
+        margin: 24px 0 18px;
+      }
+      .hero p {
+        font-size: 14px;
+      }
+      .primary {
+        padding: 11px 15px;
+      }
+      .tabs {
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: nowrap;
+      }
+      .tabs button {
+        flex: 1;
+        padding: 9px 5px;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      article,
+      aside,
+      section {
+        padding: 15px;
+      }
+      .well {
+        height: 38vw;
+      }
+      .caption {
+        font-size: 13px;
+        gap: 4px;
+      }
+      .caption button {
+        font-size: 12px;
+      }
+      .viewhead {
+        margin-bottom: 12px;
+      }
+      h2 {
+        font-size: 17px;
+      }
+      .air {
+        grid-template-columns: 1.35fr 1fr;
+        font-size: 13px;
+      }
+      .air.head {
+        display: none;
+      }
+      .air span:last-child {
+        grid-column: span 2;
+        text-align: left;
+      }
+      .air span:nth-child(even) {
+        text-align: right;
+      }
+      .editing #photos {
+        grid-template-columns: 1fr;
+      }
+      .editing .well {
+        height: 74vw;
+      }
+      .legend {
+        gap: 8px;
+      }
+      #photos {
+        gap: 8px;
+      }
+      .layout {
+        gap: 12px;
+      }
+      .empty {
+        font-size: 12px;
+        padding: 3px;
+      }
+      .links {
+        font-size: 12px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <b
+        ><svg viewBox="0 0 32 32">
+          <rect x="4" y="7" width="24" height="21" rx="6" />
+          <path
+            d="M11 7V5q0-3 3-3h4q3 0 3 3v2M10 17l4 4 8-8M10 28v2M22 28v2"
+            stroke-width="2.5"
+          /></svg
+        >BagCheck</b
+      >
+      <nav>
+        <a href="#airlines">Авиакомпании</a
+        ><button onclick="$('guide').showModal()">Как измерить</button>
+      </nav>
+    </header>
+    <div class="hero row">
+      <div>
+        <h1>Проверка ручной клади</h1>
+        <p>Оцени размеры по двум фото и сравни их с нормами авиакомпаний.</p>
+      </div>
+      <button class="primary" id="own">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" /></svg
+        >Загрузить свои фото
+      </button>
+    </div>
+    <div class="row strip">
+      <div class="tabs" id="tabs">
+        <button>Чемодан</button><button>Рюкзак</button
+        ><button>Дорожная сумка</button>
+      </div>
+      <span class="note" id="kind"></span>
+    </div>
+    <div class="layout">
+      <article id="gallery">
+        <div class="row viewhead">
+          <h2 id="title">Чемодан</h2>
+          <button id="edit">
+            <svg viewBox="0 0 24 24">
+              <path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5" />
+              <rect x="7" y="7" width="10" height="10" rx="1" /></svg
+            ><span>Разметка</span>
+          </button>
+        </div>
+        <p class="editnote" hidden>
+          Выбери багаж или паспорт и проведи по фото от угла до угла. Зелёная
+          рамка выделяет багаж, оранжевая — паспорт.
+        </p>
+        <div id="photos"></div>
+        <div class="row legend">
+          <small id="status"></small
+          ><button onclick="$('guide').showModal()">Настроить масштаб ↗</button>
+        </div>
+      </article>
+      <aside>
+        <h2>Результат</h2>
+        <div id="numbers"></div>
+        <div>
+          <select id="limits" aria-label="Тариф"></select>
+          <div class="row">
+            <small id="norm"></small
+            ><a class="links" target="_blank" id="source">Правила ↗</a>
+          </div>
+        </div>
+        <label class="row weight"
+          >Вес багажа, кг
+          <input type="number" placeholder="—" id="weight" min="0.1" step=".1"
+        /></label>
+        <div class="verdict">
+          <div id="result" aria-live="polite"></div>
+          <p id="reason"></p>
+        </div>
+        <p>
+          Оценка приблизительная. Перед полётом сверь размеры с рулеткой и
+          условиями билета.
+        </p>
+      </aside>
+    </div>
+    <section id="airlines">
+      <div class="row">
+        <h2>Сравнение авиакомпаний</h2>
+        <small>Одно место ручной клади</small>
+      </div>
+      <div class="air head">
+        <span>Авиакомпания</span><span>Тариф или норма</span
+        ><span>Габариты, см</span><span>Вес</span><span>Результат</span>
+      </div>
+      <div id="list"></div>
+    </section>
+    <footer>
+      Фото обрабатываются локально без сохранения<a href="/docs">API ↗</a>
+    </footer>
+    <dialog id="guide">
+      <div class="row">
+        <h2>Как измерить багаж</h2>
+        <button onclick="$('guide').close()" aria-label="Закрыть">✕</button>
+      </div>
+      <p>
+        1. Поставь упакованную вещь на однотонном фоне. Приложи закрытый
+        загранпаспорт без чехла вертикально к передней поверхности.
+      </p>
+      <p>
+        2. Сними прямо, без наклона. В кадре должны быть колёса, ручки и
+        карманы. Поверни вещь на 90°, перенеси паспорт на боковую сторону и
+        повтори.
+      </p>
+      <p>
+        3. Загрузи оба фото. В разделе «Разметка» проверь границы багажа и
+        паспорта. Не загружай открытые документы.
+      </p>
+      <label>Размер обложки по линейке, см</label>
+      <div>
+        <input
+          id="w"
+          aria-label="Ширина паспорта"
+          type="number"
+          min="1"
+          step=".1"
+          value="8.8"
+        />
+        ×
+        <input
+          id="h"
+          aria-label="Высота паспорта"
+          type="number"
+          min="1"
+          step=".1"
+          value="12.5"
+        />
+      </div>
+      <small
+        >По умолчанию 8,8 × 12,5 см. Перспектива и мягкие стенки могут исказить
+        результат.</small
+      >
+      <p>
+        <button class="primary" onclick="$('guide').close()">Готово</button>
+      </p>
+    </dialog>
+  </main>
+  <script src="web/ort.wasm.min.js"></script>
+  <script src="web/detect.js"></script>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      states = [{}, {}];
+    const airlines = [
+      [
+        "S7 Airlines",
+        "Эконом",
+        [55, 40, 23],
+        10,
+        "https://www.s7.ru/ru/pages/bagazh/norma-provoza-bagazha/",
+      ],
+      [
+        "Уральские авиалинии",
+        "Эконом",
+        [55, 40, 25],
+        10,
+        "https://www.uralairlines.ru/tariffs/",
+      ],
+      [
+        "Utair",
+        "Минимум",
+        [40, 30, 20],
+        5,
+        "https://www.utair.ru/support/3/gabarity_i_ves_ruchnoj_kladi",
+      ],
+      [
+        "Smartavia",
+        "Все тарифы",
+        [40, 30, 20],
+        10,
+        "https://cdn.flysmartavia.com/faq/hand-luggage/norms-hand-luggage/hand-luggage-allowance/",
+      ],
+      [
+        "Red Wings",
+        "Стандартная норма",
+        [40, 30, 20],
+        5,
+        "https://flyredwings.com/baggage/ruchnaya-klad/",
+      ],
+      [
+        "Red Wings",
+        "Увеличенная норма",
+        [55, 40, 25],
+        10,
+        "https://flyredwings.com/baggage/ruchnaya-klad/",
+      ],
+    ];
+    airlines.forEach(([n, t], i) =>
+      $("limits").add(new Option(n + " · " + t, i)),
+    );
+    const examples = [
+        ["front", "side"],
+        ["pack", "pack_side"],
+        ["duffel", "duffel_side"],
+      ],
+      buttons = [...$("tabs").children];
+    let mode = 0,
+      editing = false;
+    const fmt = (x) => x.toFixed(1).replace(".", ",");
+    function result() {
+      let size,
+        warning = "",
+        weight = +$("weight").value;
+      const a = airlines[+$("limits").value];
+      const dims = states.map((s) => {
+        if (!s.bag || !s.ref || !s.ok) return;
+        let [x, y, r, b] = s.bag,
+          [l, t, u, v] = s.ref;
+        if (
+          Math.abs(
+            ((u - l) * s.im.width) /
+              ((v - t) * s.im.height) /
+              ($("w").value / $("h").value) -
+              1,
+          ) > 0.15
+        )
+          warning = "Проверь пропорции рамки паспорта";
+        return [
+          ((r - x) / (u - l)) * $("w").value,
+          ((b - y) / (v - t)) * $("h").value,
+        ];
+      });
+      if (!($("w").value >= 1 && $("h").value >= 1))
+        warning = "Проверь размеры обложки";
+      if (dims.every(Boolean) && !warning) {
+        let [[x, y], [z, k]] = dims;
+        if (Math.abs(y - k) / Math.max(y, k) > 0.1)
+          warning =
+            "Высота различается больше чем на 10 %. Пересними оба ракурса.";
+        else size = [(y + k) / 2, x, z];
+      }
+      const sorted = size?.slice().sort((x, y) => y - x);
+      const check = ([n, t, l, m]) => {
+        let d = sorted ? Math.max(...sorted.map((x, i) => x - l[i])) : 0;
+        return [
+          d > 1e-8
+            ? "Превышение по размеру до " + fmt(Math.max(0.1, d)) + " см"
+            : "",
+          weight > m ? "Перевес " + fmt(Math.max(0.1, weight - m)) + " кг" : "",
+        ].filter(Boolean);
+      };
+      $("numbers").innerHTML = ["Высота", "Ширина", "Глубина"]
+        .map(
+          (n, i) =>
+            "<div><small>" +
+            n +
+            ", см</small><strong>" +
+            (size ? fmt(size[i]) : "—") +
+            "</strong></div>",
+        )
+        .join("");
+      $("source").href = a[4];
+      $("norm").textContent = a[2].join(" × ") + " см · до " + a[3] + " кг";
+      const issues = check(a);
+      if ($("weight").value !== "" && weight <= 0)
+        warning = "Укажи положительный вес или очисти поле";
+      const ready = size && !warning;
+      $("result").parentElement.className =
+        "verdict " + (!ready ? "" : issues.length ? "bad" : "good");
+      $("result").textContent =
+        warning ||
+        (!size
+          ? "Нужны два ракурса"
+          : issues.length
+            ? "Возможно превышение"
+            : weight
+              ? "В пределах нормы"
+              : "Подходит по размеру");
+      $("reason").textContent = warning
+        ? "Проверь исходные данные."
+        : !size
+          ? "Загрузи оба фото и подтверди разметку."
+          : [
+              ...issues,
+              weight
+                ? weight > a[3]
+                  ? ""
+                  : "Вес в пределах нормы"
+                : "Вес не проверен",
+            ]
+              .filter(Boolean)
+              .join(". ") + ".";
+      $("list").innerHTML = airlines
+        .map((b) => {
+          let [n, t, l, m, url] = b,
+            over = check(b).length;
+          return (
+            '<div class="air"><a href="' +
+            url +
+            '" target="_blank">' +
+            n +
+            " ↗</a><span>" +
+            t +
+            "</span><span>" +
+            l.join(" × ") +
+            " см</span><span>" +
+            m +
+            ' кг</span><span class="' +
+            (!ready ? "" : over ? "bad" : "good") +
+            '">' +
+            (!ready
+              ? "—"
+              : over
+                ? "Превышение"
+                : weight
+                  ? "В норме"
+                  : "По размеру ✓") +
+            "</span></div>"
+          );
+        })
+        .join("");
+      $("status").textContent = states.some((s) => s.loading)
+        ? "Обработка снимков…"
+        : states.some((s) => s.failed)
+          ? "Не удалось открыть фото. Выбери JPG или PNG до 30 Мп."
+          : mode < 0
+            ? "Свои фото · JPG или PNG"
+            : editing
+              ? states.map((s) => s.method || "Вручную").join(" / ")
+              : "Сгенерированные фото · 2 ракурса";
+    }
+    for (let id of ["weight", "w", "h", "limits"]) $(id).oninput = result;
+    function render(j) {
+      let s = states[j],
+        cv = $("cv" + j),
+        ctx = cv.getContext("2d");
+      cv.hidden = !s.im;
+      $("add" + j).hidden = !!s.im;
+      $("tools" + j).hidden = !editing || !s.im;
+      $("change" + j).hidden = mode >= 0 || !s.im;
+      $("download" + j).hidden = mode < 0 || !s.im;
+      if (mode >= 0) {
+        $("download" + j).href = "examples/" + examples[mode][j] + ".png";
+        $("download" + j).download = examples[mode][j] + ".png";
+      }
+      if (!s.im) return;
+      let W = cv.width,
+        H = cv.height;
+      ctx.drawImage(s.im, 0, 0, W, H);
+      if (!editing) return;
+      for (let k of ["bag", "ref"]) {
+        $(k + j).classList.toggle("active", s.key === k);
+        if (!s[k]) continue;
+        let [x, y, r, b] = s[k];
+        ctx.strokeStyle = k === "bag" ? "#00946e" : "#f29122";
+        ctx.lineWidth = Math.max(W, H) / 190;
+        ctx.strokeRect(x * W, y * H, (r - x) * W, (b - y) * H);
+      }
+      $("ok" + j).disabled = !(s.bag && s.ref);
+      $("ok" + j).textContent = s.ok ? "Готово ✓" : "Подтвердить";
+    }
+    function edit(on) {
+      editing = on;
+      $("gallery").classList.toggle("editing", on);
+      document.querySelector(".editnote").hidden = !on;
+      $("edit").querySelector("span").textContent = on
+        ? "Скрыть рамки"
+        : "Разметка";
+      render(0);
+      render(1);
+      result();
+    }
+    $("edit").onclick = () => edit(!editing);
+    async function load(j, file, sample = false) {
+      let s = (states[j] = { loading: true, key: "ref" });
+      render(j);
+      result();
+      try {
+        if (sample)
+          file = await (await fetch("examples/" + file + ".png")).blob();
+        const im = await createImageBitmap(file);
+        if (im.width * im.height > 30000000) throw Error();
+        let data;
+        if (browserMode) data = await browserDetect(im);
+        else {
+          let res = await fetch("/detect", { method: "POST", body: file });
+          if (!res.ok) throw Error();
+          data = await res.json();
+        }
+        if (states[j] !== s) {
+          im.close();
+          return;
+        }
+        Object.assign(s, data, {
+          im,
+          loading: false,
+          ok: !!(sample && data.bag && data.ref),
+          key: data.bag ? "ref" : "bag",
+        });
+        let cv = $("cv" + j);
+        cv.width = im.width;
+        cv.height = im.height;
+        if (!s.ok) edit(true);
+      } catch {
+        if (states[j] !== s) return;
+        s.failed = true;
+        s.loading = false;
+      }
+      render(j);
+      result();
+    }
+    function choose(n) {
+      mode = n;
+      buttons.forEach((b, i) => {
+        b.classList.toggle("active", i === n);
+        b.setAttribute("aria-pressed", i === n);
+      });
+      $("title").textContent =
+        n < 0 ? "Свои фотографии" : buttons[n].textContent;
+      $("kind").textContent =
+        n < 0 ? "Закрытый паспорт в каждом кадре" : "Примеры с паспортом";
+      $("weight").value = "";
+      if (n >= 0) {
+        $("w").value = 8.8;
+        $("h").value = 12.5;
+      }
+      for (let j of [0, 1]) {
+        states[j].im?.close();
+        states[j] = {};
+        $("cv" + j).width = 1;
+      }
+      edit(n < 0);
+      if (n >= 0) examples[n].forEach((file, j) => load(j, file, true));
+    }
+    buttons.forEach((b, i) => (b.onclick = () => choose(i)));
+    for (let j of [0, 1]) {
+      let el = document.createElement("div");
+      el.className = "panel";
+      el.innerHTML =
+        '<div class="well"><canvas id="cv' +
+        j +
+        '" hidden></canvas><button class="empty" id="add' +
+        j +
+        '">+ Выбрать фото</button></div><div class="row caption">' +
+        (j ? "Сбоку" : "Спереди") +
+        '<input type="file" id="f' +
+        j +
+        '" accept="image/jpeg,image/png" hidden><button id="change' +
+        j +
+        '">Заменить</button><a class="download links" id="download' +
+        j +
+        '" download="' +
+        (j ? "side" : "front") +
+        '.png">Скачать ↓</a></div><div class="tools" id="tools' +
+        j +
+        '"><button id="bag' +
+        j +
+        '">Багаж</button><button id="ref' +
+        j +
+        '">Паспорт</button><button id="ok' +
+        j +
+        '">Подтвердить</button></div>';
+      $("photos").append(el);
+      $("add" + j).onclick = $("change" + j).onclick = () => $("f" + j).click();
+      $("f" + j).onchange = (e) => {
+        let file = e.target.files[0];
+        if (file) {
+          if (mode >= 0) choose(-1);
+          load(j, file);
+        }
+        e.target.value = "";
+      };
+      for (let key of ["bag", "ref"])
+        $(key + j).onclick = () => {
+          states[j].key = key;
+          render(j);
+        };
+      $("ok" + j).onclick = () => {
+        states[j].ok = true;
+        render(j);
+        result();
+      };
+      let cv = $("cv" + j),
+        start;
+      const point = (e) => {
+        let r = cv.getBoundingClientRect();
+        return [
+          (e.clientX - r.left) / r.width,
+          (e.clientY - r.top) / r.height,
+        ].map((v) => Math.max(0, Math.min(v, 1)));
+      };
+      cv.onpointerdown = (e) => {
+        if (editing) {
+          start = point(e);
+          cv.setPointerCapture(e.pointerId);
+        }
+      };
+      cv.onpointermove = (e) => {
+        if (!start || !editing) return;
+        let [x, y] = start,
+          [r, b] = point(e),
+          s = states[j];
+        if (Math.abs(x - r) < 0.01 || Math.abs(y - b) < 0.01) return;
+        s[s.key] = [
+          Math.min(x, r),
+          Math.min(y, b),
+          Math.max(x, r),
+          Math.max(y, b),
+        ];
+        s.ok = false;
+        render(j);
+        result();
+      };
+      cv.onpointercancel = cv.onpointerup = () => (start = null);
+    }
+    $("own").onclick = () => {
+      choose(-1);
+      $("f0").click();
+    };
+    if (browserMode) {
+      const link = document.querySelector("footer a");
+      link.href = "https://github.com/Alexswaga/BagCheck";
+      link.textContent = "GitHub ↗";
+    }
+    choose(0);
+  </script>
+</html>
