@@ -208,7 +208,6 @@
       width: auto;
       height: auto;
     }
-
     .caption {
       padding: 13px 2px;
       font-weight: 550;
@@ -224,7 +223,6 @@
     .viewhead button {
       font-size: 13px;
     }
-
     .empty {
       padding: 15px;
       color: var(--accent);
@@ -365,7 +363,6 @@
     .help {
       font-size: 14px;
     }
-
     .download {
       font-size: 12px;
     }
@@ -453,7 +450,6 @@
       .air span:nth-child(even) {
         text-align: right;
       }
-
       .legend {
         gap: 8px;
       }
@@ -471,7 +467,6 @@
         font-size: 12px;
       }
     }
-
     #own {
       font-size: 16px;
       padding: 16px 23px;
@@ -569,7 +564,7 @@
         <h1>Проверка ручной клади</h1>
         <p>
           Сначала сними багаж спереди, затем сбоку. В каждом кадре нужен
-          закрытый загранпаспорт.
+          закрытый загранпаспорт. Снимки отправляются на сервер.
         </p>
       </div>
       <button id="back" hidden>← К примерам</button
@@ -591,7 +586,6 @@
         <div class="row viewhead">
           <h2 id="title">Чемодан</h2>
         </div>
-
         <div id="photos"></div>
         <div class="row legend">
           <small id="status" aria-live="polite"></small>
@@ -633,7 +627,10 @@
       <div id="list"></div>
     </section>
     <footer>
-      Фото обрабатываются локально без сохранения<a href="https://github.com/Alexswaga/BagCheck">GitHub ↗</a>
+      Фото обрабатываются на сервере без сохранения<a
+        href="https://github.com/Alexswaga/BagCheck"
+        >GitHub ↗</a
+      >
     </footer>
     <dialog id="guide">
       <div class="row">
@@ -663,55 +660,11 @@
       </p>
     </dialog>
   </main>
-  <script src="web/ort.wasm.min.js"></script>
-  <script src="web/detect.js?v=1"></script>
-  <script>
+  <script type="module">
     const $ = (id) => document.getElementById(id),
       states = [{}, {}];
-    const airlines = [
-      [
-        "S7 Airlines",
-        "Эконом",
-        [55, 40, 23],
-        10,
-        "https://www.s7.ru/ru/pages/bagazh/norma-provoza-bagazha/",
-      ],
-      [
-        "Уральские авиалинии",
-        "Эконом",
-        [55, 40, 25],
-        10,
-        "https://www.uralairlines.ru/tariffs/",
-      ],
-      [
-        "Utair",
-        "Минимум",
-        [40, 30, 20],
-        5,
-        "https://www.utair.ru/support/3/gabarity_i_ves_ruchnoj_kladi",
-      ],
-      [
-        "Smartavia",
-        "Все тарифы",
-        [40, 30, 20],
-        10,
-        "https://cdn.flysmartavia.com/faq/hand-luggage/norms-hand-luggage/hand-luggage-allowance/",
-      ],
-      [
-        "Red Wings",
-        "Стандартная норма",
-        [40, 30, 20],
-        5,
-        "https://flyredwings.com/baggage/ruchnaya-klad/",
-      ],
-      [
-        "Red Wings",
-        "Увеличенная норма",
-        [55, 40, 25],
-        10,
-        "https://flyredwings.com/baggage/ruchnaya-klad/",
-      ],
-    ];
+    const airlines = await (await fetch("/airlines")).json();
+    let version = 0;
     airlines.forEach(([n, t], i) =>
       $("limits").add(new Option(n + " · " + t, i)),
     );
@@ -722,61 +675,44 @@
       ],
       buttons = [...$("tabs").children];
     let mode = 0;
-
     const fmt = (x) => x.toFixed(1).replace(".", ",");
-    const passportWidth = 8.8,
-      passportHeight = 12.5;
     let lastExample = 0;
-    function result() {
+    async function result() {
+      const current = ++version;
       let size,
         warning = "",
         weight = +$("weight").value;
       const a = airlines[+$("limits").value];
-      const dims = states.map((s, j) => {
-        if (!s.im) return;
-        if (!s.bag || !s.ref) {
-          warning ||=
-            "Не удалось распознать " +
-            (!s.ref ? "паспорт" : "багаж") +
-            ". Замени фото " +
-            (j ? "сбоку." : "спереди.");
-          return;
+      let results = [];
+      const missing = states.findIndex((s) => s.error);
+      if (missing >= 0)
+        warning =
+          "Не удалось распознать " +
+          states[missing].error +
+          ". Замени фото " +
+          (missing ? "сбоку." : "спереди.");
+      if (states.every((s) => s.dims)) {
+        try {
+          const response = await fetch("/measure", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              front: states[0].dims,
+              side: states[1].dims,
+              weight,
+            }),
+          });
+          if (!response.ok) throw Error();
+          const data = await response.json();
+          size = data.size;
+          warning = data.warning || "";
+          results = data.results || [];
+        } catch {
+          warning = "Ошибка расчёта. Повтори загрузку.";
         }
-        let [x, y, r, b] = s.bag,
-          [l, t, u, v] = s.ref;
-        if (
-          Math.abs(
-            ((u - l) * s.im.width) /
-              ((v - t) * s.im.height) /
-              (passportWidth / passportHeight) -
-              1,
-          ) > 0.15
-        )
-          warning =
-            "Сними паспорт прямо, без наклона. Замени фото " +
-            (j ? "сбоку." : "спереди.");
-        return [
-          ((r - x) / (u - l)) * passportWidth,
-          ((b - y) / (v - t)) * passportHeight,
-        ];
-      });
-      if (dims.every(Boolean) && !warning) {
-        let [[x, y], [z, k]] = dims;
-        if (Math.abs(y - k) / Math.max(y, k) > 0.1)
-          warning =
-            "Высота различается больше чем на 10 %. Пересними оба ракурса.";
-        else size = [(y + k) / 2, x, z];
+        if (current !== version) return;
       }
-      const sorted = size?.slice().sort((x, y) => y - x);
-      const check = ([n, t, l, m]) => {
-        let d = sorted ? Math.max(...sorted.map((x, i) => x - l[i])) : 0;
-        return [
-          d > 1e-8
-            ? "Превышение по размеру до " + fmt(Math.max(0.1, d)) + " см"
-            : "",
-          weight > m ? "Перевес " + fmt(Math.max(0.1, weight - m)) + " кг" : "",
-        ].filter(Boolean);
-      };
+      const check = (b) => results[airlines.indexOf(b)] || [];
       $("numbers").innerHTML = ["Высота", "Ширина", "Глубина"]
         .map(
           (n, i) =>
@@ -888,9 +824,7 @@
           ? "Образец"
           : "";
       $("filename" + j).title = s.filename || "";
-
       if (!j && mode < 0) $("add1").disabled = !s.im || states[1].loading;
-
       $("change" + j).hidden = mode >= 0 || !s.im;
       $("download" + j).hidden = mode < 0 || !s.im;
       if (mode >= 0) {
@@ -907,12 +841,10 @@
       render(1);
       result();
     }
-
     async function load(j, file, sample = false) {
       states[j].im?.close();
       let s = (states[j] = {
         loading: true,
-
         filename: sample ? file + ".png" : file.name,
       });
       render(j);
@@ -922,7 +854,9 @@
           file = await (await fetch("examples/" + file + ".png")).blob();
         const im = await createImageBitmap(file);
         if (im.width * im.height > 30000000) throw Error();
-        const data = await browserDetect(im);
+        const response = await fetch("/detect", { method: "POST", body: file });
+        if (!response.ok) throw Error();
+        const data = await response.json();
         if (states[j] !== s) {
           im.close();
           return;
@@ -991,7 +925,6 @@
         '" download="' +
         (j ? "side" : "front") +
         '.png">Скачать ↓</a></div>';
-
       $("photos").append(el);
       $("add" + j).onclick = $("change" + j).onclick = () => $("f" + j).click();
       $("f" + j).onchange = (e) => {

@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: bagcheck-alexswaga
+    runtime: docker
+    branch: python-app
+    plan: free
+    healthCheckPath: /
